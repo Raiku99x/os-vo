@@ -323,6 +323,8 @@ addEventListener('pagehide',()=>SS.cancel())})();
 window.VS=(()=>{const m={},box=$('#vsp');let au=null,mr=null,rk=null,db=null,me=null,q=[],ed=null,iv=0;
 const WHO=['Juvel','Lhoel','Angelo'],PIN={'1111':0,'2222':1,'3333':2,'48271906':3},owner=i=>Math.floor(i/3);
 const tx=()=>db.transaction('v','readwrite').objectStore('v');
+/* remember who unlocked Voice Studio on this device, until Log out */
+try{const r=localStorage.getItem('osMe');if(/^[0-3]$/.test(r))me=+r}catch(e){}
 const CFG=window.SUPABASE||{},cloud=!!(CFG.url&&CFG.key),base=cloud?CFG.url.trim().replace(/\/+$/,''):'';
 let st='',chain=Promise.resolve();
 const keep=(k,v)=>{v?m[k]=v:delete m[k];try{db&&(v?tx().put(v,k):tx().delete(k))}catch(e){}};
@@ -376,9 +378,9 @@ const count=w=>{let t=0,d=0;lines.forEach((L,i)=>i<9&&owner(i)===w&&L.forEach((s
 box.innerHTML=`<div class="ln"><b>Voice Studio: ${me===3?'Admin':WHO[me]}</b> <button data-a="close">Close</button><button data-a="help" aria-label="Show tutorial">?</button><button data-a="out">Log out</button><button data-a="exp">Export voices</button><label>Import voices<input type="file" accept=".json" data-a="imp" hidden></label><p>${WHO.map((x,w)=>`${x} (slides ${w*3+1}–${w*3+3}): ${count(w)} lines`).join('<br>')}</p>${me===3?`<p>Slide style (saved on this device)<br><button data-a="nm" aria-pressed="${!NA}">${NA?'':'✓ '}Normal</button><button data-a="na" aria-pressed="${NA}">${NA?'✓ ':''}No animation</button></p>`:''}<p id="vmsg">Record slide goes line by line: tap Next line after each one.</p>${cloud&&st?`<p role="status">${st}</p>`:''}</div>`;
 lines.forEach((L,i)=>{if(i>8||(me<3&&owner(i)!==me))return;const g=document.createElement('div');g.className='ln';g.innerHTML=`<b>Slide ${i+1}: ${WHO[owner(i)]}</b> <button data-a="slide" data-k="${i}">Record slide</button>`;box.append(g);L.forEach((s,j)=>{const k=i+':'+j,d=document.createElement('div');d.className='ln';d.innerHTML=`<div></div><button data-a="rec" data-k="${k}" class="${rk===k?'rec':''}">${rk===k?(q.length?'Next line':'Stop'):m[k]?'Record again':'Record'}</button><label>Upload<input type="file" accept="audio/*" data-a="up" data-k="${k}" hidden></label>${m[k]?`<button data-a="play" data-k="${k}">Play</button><button data-a="edit" data-k="${k}">Trim</button><button data-a="del" data-k="${k}">Delete</button>`:''}`;d.firstChild.textContent=s.trim();box.append(d)})});box.scrollTop=top}
 box.onclick=e=>{const{a,k}=e.target.dataset;
-if(a==='pin'){const v=box.querySelector('input').value;if(v in PIN){me=PIN[v];st='';draw2();sync()}else box.querySelector('p').textContent='Wrong PIN. Try again.'}
+if(a==='pin'){const v=box.querySelector('input').value;if(v in PIN){me=PIN[v];try{localStorage.setItem('osMe',me)}catch(e){}st='';draw2();sync()}else box.querySelector('p').textContent='Wrong PIN. Try again.'}
 if(me===3&&(a==='nm'||a==='na')){setNA(a==='na');draw2()}
-if(a==='out'){q=[];mr&&mr.stop();me=null;st='';draw2()}
+if(a==='out'){q=[];mr&&mr.stop();me=null;try{localStorage.removeItem('osMe')}catch(e){}st='';draw2()}
 if(a==='slide'){const l=lines[+k].map((s,j)=>k+':'+j);if(mr){q=[];mr.stop()}else{q=l.slice(1);rec(l[0])}}
 if(a==='close'){q=[];mr&&mr.stop();halt();box.hidden=true;go(n)}if(a==='rec'){if(rk!==k)q=[];rec(k)}if(a==='play')play(k);if(a==='edit'){q=[];if(!mr)trim(k)}if(a==='del')remove(k);
 if(a==='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(m,(k,v)=>k==='p'||k==='u'?undefined:v)],{type:'application/json'}));l.download='os-voices.json';l.click()}};
